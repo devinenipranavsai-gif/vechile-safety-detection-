@@ -1,0 +1,6 @@
+{
+  "name": "AEGIS Sentinel",
+  "description": "Universal vehicle accident detection, driver monitoring, multi-sensor fusion, and automated emergency response platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

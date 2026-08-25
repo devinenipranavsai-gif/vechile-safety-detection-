@@ -1,0 +1,743 @@
+<!-- AEGIS SENTINEL Standalone Deliverable -->
+<!-- Generated for Universal Vehicle Accident Detection & Emergency Response System -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEGIS SENTINEL — Universal Vehicle Accident Detection & Emergency Response System</title>
+  <meta name="description" content="Universal smart-vehicle multi-sensor fusion accident detection, driver monitoring, and automated emergency response prototype." />
+
+  <!-- CDNs: Bootstrap 5, Leaflet.js, Font Awesome, Google Fonts -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=JetBrains+Mono:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-dark: #05080F;
+      --panel-dark: rgba(10, 20, 30, 0.88);
+      --cyan-accent: #00F0FF;
+      --green-accent: #00FF88;
+      --amber-accent: #FFB300;
+      --red-accent: #FF0033;
+      --text-muted: #94A3B8;
+      --border-cyan: rgba(0, 240, 255, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-dark);
+      color: #E2E8F0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      background-image: 
+        linear-gradient(to right, rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+      min-height: 100vh;
+    }
+    h1, h2, h3, h4, h5, h6, .font-hud { font-family: 'Chakra Petch', sans-serif; letter-spacing: 0.05em; }
+    .font-mono-hud { font-family: 'JetBrains Mono', monospace; }
+    .hud-card {
+      background: var(--panel-dark);
+      border: 1px solid var(--border-cyan);
+      border-radius: 16px;
+      padding: 16px;
+      position: relative;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), inset 0 0 16px rgba(0, 240, 255, 0.02);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      margin-bottom: 16px;
+    }
+    .hud-card::before {
+      content: ''; position: absolute; top: -1px; left: -1px; width: 10px; height: 10px;
+      border-top: 2px solid var(--cyan-accent); border-left: 2px solid var(--cyan-accent);
+      border-top-left-radius: 16px; pointer-events: none;
+    }
+    .hud-card::after {
+      content: ''; position: absolute; bottom: -1px; right: -1px; width: 10px; height: 10px;
+      border-bottom: 2px solid var(--cyan-accent); border-right: 2px solid var(--cyan-accent);
+      border-bottom-right-radius: 16px; pointer-events: none;
+    }
+    .hud-heading {
+      color: var(--cyan-accent); text-transform: uppercase; font-size: 0.82rem; font-weight: 700;
+      letter-spacing: 0.08em; display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 6px;
+    }
+    .btn-hud-cyan {
+      background: rgba(0, 240, 255, 0.15); border: 1px solid var(--cyan-accent); color: var(--cyan-accent);
+      font-family: 'Chakra Petch', sans-serif; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; border-radius: 10px; transition: all 0.2s ease;
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.2);
+    }
+    .btn-hud-cyan:hover, .btn-hud-cyan.active {
+      background: var(--cyan-accent); color: #05080F; box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+    }
+    .btn-hud-red {
+      background: linear-gradient(135deg, #FF0033, #CC0029); border: 1px solid #FF0033; color: #FFFFFF;
+      font-family: 'Chakra Petch', sans-serif; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; border-radius: 10px; box-shadow: 0 0 20px rgba(255, 0, 51, 0.4);
+      transition: all 0.2s ease;
+    }
+    .btn-hud-red:hover { background: #FF1A4B; color: #FFFFFF; box-shadow: 0 0 30px rgba(255, 0, 51, 0.7); }
+    .btn-hud-green {
+      background: linear-gradient(135deg, #00FF88, #00CC6A); border: 1px solid #00FF88; color: #05080F;
+      font-family: 'Chakra Petch', sans-serif; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.06em; border-radius: 12px; box-shadow: 0 0 25px rgba(0, 255, 136, 0.5);
+      transition: all 0.2s ease;
+    }
+    .btn-hud-green:hover { background: #33FF9F; box-shadow: 0 0 35px rgba(0, 255, 136, 0.8); }
+    .badge-normal { background: rgba(0, 255, 136, 0.15); border: 1px solid var(--green-accent); color: var(--green-accent); }
+    .badge-warning { background: rgba(255, 179, 0, 0.15); border: 1px solid var(--amber-accent); color: var(--amber-accent); }
+    .badge-critical { background: rgba(255, 0, 51, 0.25); border: 1px solid var(--red-accent); color: var(--red-accent); }
+    .telemetry-box { background: rgba(5, 8, 15, 0.9); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 8px; text-align: center; }
+    #fleet-map { height: 480px; border-radius: 12px; border: 1px solid var(--border-cyan); background-color: #05080F; }
+    #verification-overlay {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(5, 8, 15, 0.92);
+      backdrop-filter: blur(14px); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .verification-card {
+      background: #0A141E; border: 2px solid var(--amber-accent); box-shadow: 0 0 60px rgba(255, 179, 0, 0.4);
+      border-radius: 24px; max-width: 650px; width: 100%; padding: 32px; text-align: center; position: relative;
+    }
+    .verification-card.critical-mode { border-color: var(--red-accent); box-shadow: 0 0 80px rgba(255, 0, 51, 0.6); }
+    .countdown-circle {
+      width: 120px; height: 120px; border-radius: 50%; border: 6px solid var(--amber-accent);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 16px auto;
+      box-shadow: 0 0 25px rgba(255, 179, 0, 0.5);
+    }
+    .log-container { max-height: 240px; overflow-y: auto; font-size: 0.78rem; }
+    #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 10000; max-width: 360px; width: 100%; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+    .toast-msg {
+      background: rgba(10, 20, 30, 0.95); border: 1px solid var(--cyan-accent); color: #FFF; border-radius: 12px;
+      padding: 12px 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8); pointer-events: auto;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg border-bottom border-dark px-3 py-2 sticky-top" style="background: rgba(5, 8, 15, 0.95); border-color: var(--border-cyan) !important;">
+    <div class="container-fluid">
+      <a class="navbar-brand d-flex items-center gap-2 text-white font-hud fw-bold me-4" href="#">
+        <i class="fa-solid fa-shield-halved" style="color: var(--cyan-accent);"></i>
+        AEGIS <span style="color: var(--cyan-accent);">SENTINEL</span>
+      </a>
+      <div class="d-flex bg-dark p-1 rounded-3 border border-secondary my-1">
+        <button id="tab-vehicle-btn" class="btn btn-hud-cyan btn-sm active px-3 py-1 me-1" onclick="switchView('vehicle')">
+          <i class="fa-solid fa-car me-1"></i> Vehicle Unit Dashboard
+        </button>
+        <button id="tab-control-btn" class="btn btn-hud-cyan btn-sm px-3 py-1" onclick="switchView('control')">
+          <i class="fa-solid fa-tower-broadcast me-1"></i> Control Center
+        </button>
+      </div>
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <span id="sim-status-badge" class="badge badge-normal font-mono-hud py-1 px-2">
+          <i class="fa-solid fa-circle text-success me-1"></i> SIM RUNNING (1s)
+        </span>
+        <button id="contacts-btn" class="btn btn-outline-info btn-sm font-mono-hud" onclick="openContactsModal()">
+          <i class="fa-solid fa-address-book me-1"></i> Contacts
+        </button>
+        <div class="text-secondary font-mono-hud small d-none d-md-block ms-2" id="utc-clock">
+          00:00:00 UTC
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid p-3 p-md-4">
+    <!-- VIEW 1: VEHICLE UNIT DASHBOARD -->
+    <div id="view-vehicle" class="view-panel">
+      <div class="hud-card">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div class="d-flex align-items-center gap-3">
+            <label class="font-mono-hud text-cyan small fw-bold" style="color: var(--cyan-accent);">
+              <i class="fa-solid fa-id-badge me-1"></i> UNIT ID:
+            </label>
+            <select id="vehicle-picker" class="form-select form-select-sm bg-dark text-white border-secondary font-mono-hud" style="width: 220px;" onchange="onVehicleChange(this.value)"></select>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="text-muted font-mono-hud small">Vehicle Type:</span>
+            <select id="vehicle-type-select" class="form-select form-select-sm bg-dark text-white border-secondary font-mono-hud" style="width: 150px;" onchange="onTypeChange(this.value)">
+              <option value="Car">Car</option>
+              <option value="Motorcycle">Motorcycle</option>
+              <option value="Bus">Bus</option>
+              <option value="Truck">Truck</option>
+              <option value="EV">EV</option>
+              <option value="Ambulance">Ambulance</option>
+            </select>
+          </div>
+          <div id="unit-status-pill">
+            <span class="badge badge-normal px-3 py-2 font-mono-hud">ALL SENSORS NORMAL</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="hud-card">
+            <div class="hud-heading"><i class="fa-solid fa-wave-square"></i> Accelerometer (G)</div>
+            <div class="row g-1 text-center font-mono-hud small mb-2">
+              <div class="col-4"><div class="telemetry-box"><div class="text-muted">X</div><strong id="acc-x">+0.02G</strong></div></div>
+              <div class="col-4"><div class="telemetry-box"><div class="text-muted">Y</div><strong id="acc-y">-0.01G</strong></div></div>
+              <div class="col-4"><div class="telemetry-box"><div class="text-muted">Z</div><strong id="acc-z">+1.00G</strong></div></div>
+            </div>
+            <div class="d-flex justify-content-between font-mono-hud small text-muted">
+              <span>Magnitude |G|</span>
+              <strong id="acc-mag" style="color: var(--cyan-accent);">1.00 G</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="hud-card">
+            <div class="hud-heading"><i class="fa-solid fa-compass"></i> Gyroscope (°/s)</div>
+            <div class="row g-1 text-center font-mono-hud small mb-2">
+              <div class="col-4"><div class="telemetry-box"><div class="text-muted">Roll</div><strong id="gyro-x">1.2°</strong></div></div>
+              <div class="col-4"><div class="telemetry-box"><div class="text-muted">Pitch</div><strong id="gyro-y">-0.8°</strong></div></div>
+              <div class="col-4"><div class="telemetry-box"><div class="text-muted">Yaw</div><strong id="gyro-z">3.4°</strong></div></div>
+            </div>
+            <div class="d-flex justify-content-between font-mono-hud small text-muted">
+              <span>Rotation Mag</span>
+              <strong id="gyro-mag" style="color: var(--cyan-accent);">3.7 °/s</strong>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="hud-card">
+            <div class="hud-heading"><i class="fa-solid fa-arrows-spin"></i> Inclination Tilt</div>
+            <div class="d-flex align-items-center justify-content-between my-2 font-mono-hud">
+              <span class="text-muted small">Roll Angle:</span>
+              <h4 id="tilt-deg" class="fw-bold mb-0 text-white font-mono-hud">2.1°</h4>
+            </div>
+            <div class="progress bg-dark" style="height: 6px;">
+              <div id="tilt-bar" class="progress-bar bg-info" style="width: 5%;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="hud-card">
+            <div class="hud-heading"><i class="fa-solid fa-gauge-high"></i> GPS Speed</div>
+            <div class="d-flex align-items-center justify-content-between my-2 font-mono-hud">
+              <span class="text-muted small">Current:</span>
+              <h4 id="speed-val" class="fw-bold mb-0 text-white font-mono-hud">62.4 km/h</h4>
+            </div>
+            <div class="d-flex justify-content-between font-mono-hud small text-muted">
+              <span>Sudden Decel Drop:</span>
+              <strong id="speed-drop" class="text-white">0.0 km/h</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-6 col-md-3">
+          <div class="hud-card p-2 text-center">
+            <div class="text-muted font-mono-hud small mb-1">Airbag Status</div>
+            <span id="airbag-badge" class="badge badge-normal font-mono-hud">ARMED / OK</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="hud-card p-2 text-center">
+            <div class="text-muted font-mono-hud small mb-1">Battery Voltage</div>
+            <strong id="battery-val" class="font-mono-hud text-warning">13.8 V</strong>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="hud-card p-2 text-center">
+            <div class="text-muted font-mono-hud small mb-1">Cabin & Smoke</div>
+            <strong id="smoke-val" class="font-mono-hud text-white">21.5°C • CLEAR</strong>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div id="helmet-sensor-card" class="hud-card p-2 text-center">
+            <div class="text-muted font-mono-hud small mb-1">Helmet Impact (Moto)</div>
+            <strong id="helmet-g-val" class="font-mono-hud text-cyan">0.1 G</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-12 col-lg-5">
+          <div class="hud-card h-100">
+            <div class="hud-heading"><i class="fa-solid fa-eye"></i> Driver Monitoring System (DMS)</div>
+            <div id="dms-normal-view">
+              <div class="p-3 rounded-3 mb-3 text-center border border-secondary" id="driver-state-box">
+                <div class="text-muted font-mono-hud small">Driver State Indicator</div>
+                <h3 id="driver-state-text" class="font-hud fw-bold mb-0 text-success">ALERT & ATTENTIVE</h3>
+              </div>
+              <div class="mb-3 font-mono-hud small">
+                <div class="d-flex justify-content-between mb-1">
+                  <span>Eye Aspect Ratio (EAR):</span>
+                  <strong id="ear-val" class="text-success">0.32</strong>
+                </div>
+                <div class="progress bg-dark" style="height: 8px;">
+                  <div id="ear-bar" class="progress-bar bg-success" style="width: 80%;"></div>
+                </div>
+              </div>
+              <div class="mb-3 font-mono-hud small">
+                <div class="d-flex justify-content-between mb-1">
+                  <span>PERCLOS (% Eye Closure):</span>
+                  <strong id="perclos-val" class="text-success">8%</strong>
+                </div>
+                <div class="progress bg-dark" style="height: 8px;">
+                  <div id="perclos-bar" class="progress-bar bg-success" style="width: 8%;"></div>
+                </div>
+              </div>
+            </div>
+            <div id="dms-moto-view" class="d-none text-center py-4">
+              <i class="fa-solid fa-helmet-safety fa-3x text-info mb-3"></i>
+              <h5 class="font-hud text-white">HELMET MODULE ACTIVE</h5>
+              <p class="font-mono-hud text-muted small">DMS bypassed for motorcycle. Smart Visor HUD synced.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-7">
+          <div class="hud-card h-100">
+            <div class="hud-heading d-flex justify-content-between align-items-center">
+              <span><i class="fa-solid fa-microchip"></i> Sensor Fusion Engine</span>
+              <span id="fusion-level-badge" class="badge badge-normal font-mono-hud">LOW (<40)</span>
+            </div>
+            <div class="row align-items-center">
+              <div class="col-12 col-md-6 text-center my-2">
+                <h1 id="fusion-score-num" class="font-mono-hud fw-extrabold display-4 mb-0 text-success">0</h1>
+                <div class="text-muted font-mono-hud small text-uppercase">Collision Probability (0–100)</div>
+                <div class="progress bg-dark my-3" style="height: 12px;">
+                  <div id="fusion-score-bar" class="progress-bar bg-success" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div class="col-12 col-md-6 font-mono-hud small">
+                <div class="d-flex justify-content-between border-bottom border-dark py-1"><span class="text-muted">Acceleration (25%):</span><strong id="w-acc" class="text-white">0%</strong></div>
+                <div class="d-flex justify-content-between border-bottom border-dark py-1"><span class="text-muted">Gyro Rotation (20%):</span><strong id="w-gyro" class="text-white">0%</strong></div>
+                <div class="d-flex justify-content-between border-bottom border-dark py-1"><span class="text-muted">Inclination (15%):</span><strong id="w-tilt" class="text-white">0%</strong></div>
+                <div class="d-flex justify-content-between border-bottom border-dark py-1"><span class="text-muted">Speed Drop (10%):</span><strong id="w-speed" class="text-white">0%</strong></div>
+                <div class="d-flex justify-content-between border-bottom border-dark py-1"><span class="text-muted">Airbag / Helmet (15%):</span><strong id="w-airbag" class="text-white">0%</strong></div>
+                <div class="d-flex justify-content-between border-bottom border-dark py-1"><span class="text-muted">Driver State (10%):</span><strong id="w-driver" class="text-white">0%</strong></div>
+                <div class="d-flex justify-content-between py-1"><span class="text-muted">Fire / Smoke (5%):</span><strong id="w-fire" class="text-white">0%</strong></div>
+              </div>
+            </div>
+            <div class="row g-2 mt-3 pt-2 border-top border-secondary">
+              <div class="col-6"><button class="btn btn-hud-red w-100 py-2" onclick="simulateCrash()"><i class="fa-solid fa-burst me-1"></i> Simulate Crash</button></div>
+              <div class="col-6"><button class="btn btn-outline-info w-100 py-2 font-hud" onclick="resetVehicle()"><i class="fa-solid fa-rotate-left me-1"></i> Reset System</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-card mt-3">
+        <div class="hud-heading d-flex justify-content-between align-items-center">
+          <span><i class="fa-solid fa-terminal"></i> Vehicle Telemetry & Event Log</span>
+          <button class="btn btn-outline-secondary btn-sm font-mono-hud small" onclick="clearEventLogs()">Clear</button>
+        </div>
+        <div id="unit-event-log-list" class="log-container font-mono-hud space-y-1"></div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: CONTROL CENTER DASHBOARD -->
+    <div id="view-control" class="view-panel d-none">
+      <div class="row">
+        <div class="col-12 col-lg-8">
+          <div class="hud-card">
+            <div class="hud-heading d-flex justify-content-between align-items-center">
+              <span><i class="fa-solid fa-map-location-dot"></i> Metropolitan Fleet Grid (SF Sector)</span>
+              <span class="font-mono-hud small text-muted">8-10 Units Tracked</span>
+            </div>
+            <div id="fleet-map"></div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-4">
+          <div class="hud-card h-100">
+            <div class="hud-heading"><i class="fa-solid fa-list-check"></i> Fleet Units Status</div>
+            <div id="fleet-vehicle-list" class="log-container" style="max-height: 480px;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="hud-card mt-3">
+        <div class="hud-heading"><i class="fa-solid fa-bell text-danger"></i> Emergency Alerts & eCall Dispatch Feed</div>
+        <div id="fleet-alerts-log" class="log-container font-mono-hud">
+          <div class="text-muted p-2">No active fleet emergencies reported.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Verification Overlay -->
+  <div id="verification-overlay">
+    <div id="verification-card" class="verification-card">
+      <h2 id="overlay-title" class="font-hud text-warning fw-bold mb-2">
+        <i class="fa-solid fa-triangle-exclamation"></i> ACCIDENT SUSPECTED — ARE YOU SAFE?
+      </h2>
+      <p id="overlay-desc" class="text-secondary font-mono-hud small mb-3">
+        Collision forces detected. Driver consciousness verification protocol initiated.
+      </p>
+      <div class="countdown-circle">
+        <h1 id="overlay-countdown" class="font-mono-hud fw-bold text-white mb-0">20</h1>
+        <span class="text-warning font-mono-hud small">SEC</span>
+      </div>
+      <div id="overlay-actions" class="mt-4">
+        <button class="btn btn-hud-green btn-lg w-100 py-3 mb-2" onclick="driverRespondedSafe()">
+          <i class="fa-solid fa-shield-check me-2"></i> I AM SAFE — CANCEL ALARM
+        </button>
+        <button class="btn btn-link text-danger font-mono-hud small" onclick="forceDispatch()">
+          Force Immediate Emergency Dispatch
+        </button>
+      </div>
+      <div id="overlay-dispatched-msg" class="d-none mt-3 p-3 bg-danger bg-opacity-25 border border-danger rounded-3 font-mono-hud small">
+        <h5 class="text-danger fw-bold font-hud">EMERGENCY CONFIRMED</h5>
+        <p class="mb-1 text-white">eCall automated emergency data packet generated & dispatched.</p>
+        <button class="btn btn-outline-light btn-sm mt-2" onclick="closeVerificationOverlay()">Close Overlay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contacts Modal -->
+  <div class="modal fade" id="contactsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark text-white border border-info">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title font-hud text-info"><i class="fa-solid fa-users me-2"></i> Emergency Contacts</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body font-mono-hud small">
+          <div class="list-group list-group-flush bg-transparent" id="contacts-list-container"></div>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    class SensorData {
+      constructor(type = 'Car') {
+        this.accelX = 0.02; this.accelY = -0.01; this.accelZ = 1.00;
+        this.gyroX = 1.2; this.gyroY = -0.8; this.gyroZ = 3.4;
+        this.inclination = type === 'Motorcycle' ? 14.0 : 2.1;
+        this.speed = 60.0; this.speedDrop = 0.0;
+        this.airbagDeployed = false; this.batteryVoltage = type === 'EV' ? 780.0 : 13.8;
+        this.cabinTemp = 21.5; this.smokeDetected = false;
+        this.helmetImpactG = type === 'Motorcycle' ? 0.1 : undefined;
+      }
+    }
+
+    class FusionEngine {
+      static calculate(sensors, driverState, vehicleType) {
+        const accelMag = Math.sqrt(sensors.accelX**2 + sensors.accelY**2 + sensors.accelZ**2);
+        let accelScore = 0;
+        const devG = Math.abs(accelMag - 1.0);
+        if (devG > 0.5) accelScore = Math.min(100, ((devG - 0.5) / 4.0) * 100);
+        if (sensors.helmetImpactG && sensors.helmetImpactG > 5.0) accelScore = Math.max(accelScore, Math.min(100, (sensors.helmetImpactG / 15.0) * 100));
+
+        const gyroMag = Math.sqrt(sensors.gyroX**2 + sensors.gyroY**2 + sensors.gyroZ**2);
+        let gyroScore = gyroMag > 25 ? Math.min(100, ((gyroMag - 25) / 120) * 100) : 0;
+
+        const angleThreshold = vehicleType === 'Motorcycle' ? 45 : 25;
+        let inclinationScore = sensors.inclination > angleThreshold ? Math.min(100, ((sensors.inclination - angleThreshold) / 45) * 100) : 0;
+
+        let speedDropScore = sensors.speedDrop > 10 ? Math.min(100, ((sensors.speedDrop - 10) / 45) * 100) : 0;
+        let airbagScore = sensors.airbagDeployed ? 100 : (vehicleType === 'Motorcycle' && sensors.helmetImpactG > 7.0 ? 90 : 0);
+        let driverScore = driverState === 'UNCONSCIOUS' ? 100 : (driverState === 'DROWSY' ? 50 : 0);
+        let fireScore = sensors.smokeDetected ? 100 : 0;
+
+        const total = Math.round((accelScore * 0.25) + (gyroScore * 0.20) + (inclinationScore * 0.15) + (speedDropScore * 0.10) + (airbagScore * 0.15) + (driverScore * 0.10) + (fireScore * 0.05));
+        let level = total >= 80 ? 'CRITICAL' : (total >= 60 ? 'HIGH' : (total >= 40 ? 'MEDIUM' : 'LOW'));
+
+        return { total: Math.min(100, Math.max(0, total)), level, accelScore: Math.round(accelScore), gyroScore: Math.round(gyroScore), inclinationScore: Math.round(inclinationScore), speedDropScore: Math.round(speedDropScore), airbagScore: Math.round(airbagScore), driverScore: Math.round(driverScore), fireScore: Math.round(fireScore) };
+      }
+    }
+
+    class Vehicle {
+      constructor(id, name, type, lat, lng, driver) {
+        this.id = id; this.name = name; this.type = type; this.lat = lat; this.lng = lng; this.driver = driver;
+        this.status = 'NORMAL'; this.sensors = new SensorData(type); this.driverState = 'ALERT'; this.ear = 0.32; this.perclos = 8;
+        this.verificationCountdown = 20; this.isVerifying = false; this.emergencyDispatched = false;
+        this.logs = [`[${new Date().toLocaleTimeString()}] System booted: All sensors initialized OK.`];
+        this.fusion = FusionEngine.calculate(this.sensors, this.driverState, this.type);
+      }
+    }
+
+    class EmergencyContact {
+      constructor(name, phone, email, role) {
+        this.name = name; this.phone = phone; this.email = email; this.role = role;
+      }
+    }
+
+    const contacts = [
+      new EmergencyContact('John Doe', '+1-555-0101', 'john.doe@example.com', 'Primary Contact'),
+      new EmergencyContact('Jane Smith', '+1-555-0102', 'jane.smith@example.com', 'Secondary Contact'),
+      new EmergencyContact('Fleet Control', '+1-555-0103', 'fleet@example.com', 'Aegis HQ Dispatch')
+    ];
+
+    const fleetVehicles = [
+      new Vehicle('VEH-001', 'Cyber Sedan', 'Car', 37.7749, -122.4194, 'Alex Mercer'),
+      new Vehicle('VEH-002', 'Ghost Rider', 'Motorcycle', 37.7892, -122.4014, 'Marcus Vance'),
+      new Vehicle('VEH-003', 'Metro Carrier', 'Bus', 37.7650, -122.4280, 'Patricia Ramos'),
+      new Vehicle('VEH-004', 'Titan Semi', 'Truck', 37.7505, -122.3950, 'Dmitri Kozlov'),
+      new Vehicle('VEH-005', 'Taycan Zero', 'EV', 37.7950, -122.4200, 'Elena Rostova'),
+      new Vehicle('VEH-006', 'Medic 9', 'Ambulance', 37.7600, -122.4450, 'Sarah Jenkins'),
+      new Vehicle('VEH-007', 'Ioniq Cruiser', 'Car', 37.7820, -122.3920, 'Kenji Sato'),
+      new Vehicle('VEH-008', 'Bay Shuttle', 'Bus', 37.8020, -122.4100, 'Omar Al-Mansoor')
+    ];
+
+    let currentVehicleId = 'VEH-001';
+    let currentView = 'vehicle';
+    let leafletMap = null;
+    const mapMarkers = {};
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initVehiclePicker(); initContactsModal(); initLeafletMap(); renderVehicleUI(); renderFleetList(); startSimulationLoop();
+    });
+
+    function getCurrentVehicle() { return fleetVehicles.find(v => v.id === currentVehicleId) || fleetVehicles[0]; }
+
+    function initVehiclePicker() {
+      const picker = document.getElementById('vehicle-picker');
+      picker.innerHTML = '';
+      fleetVehicles.forEach(v => {
+        const opt = document.createElement('option'); opt.value = v.id; opt.textContent = `${v.id} - ${v.name} (${v.type})`;
+        picker.appendChild(opt);
+      });
+      picker.value = currentVehicleId;
+    }
+
+    function initContactsModal() {
+      const cont = document.getElementById('contacts-list-container');
+      cont.innerHTML = '';
+      contacts.forEach(c => {
+        const item = document.createElement('div');
+        item.className = 'list-group-item bg-transparent text-white border-secondary p-3 mb-2 rounded border';
+        item.innerHTML = `<div class="d-flex justify-content-between align-items-center"><div><strong class="text-info">${c.name}</strong> <span class="badge bg-secondary ms-2">${c.role}</span><div class="text-muted small mt-1"><i class="fa-solid fa-phone me-1"></i> ${c.phone}</div><div class="text-muted small"><i class="fa-solid fa-envelope me-1"></i> ${c.email}</div></div><button class="btn btn-outline-info btn-sm" onclick="showToast('Notification Sent', 'SMS sent to ${c.name} (${c.phone})')">Test SMS</button></div>`;
+        cont.appendChild(item);
+      });
+    }
+
+    function openContactsModal() { new bootstrap.Modal(document.getElementById('contactsModal')).show(); }
+
+    function switchView(view) {
+      currentView = view;
+      document.getElementById('view-vehicle').classList.toggle('d-none', view !== 'vehicle');
+      document.getElementById('view-control').classList.toggle('d-none', view !== 'control');
+      document.getElementById('tab-vehicle-btn').classList.toggle('active', view === 'vehicle');
+      document.getElementById('tab-control-btn').classList.toggle('active', view === 'control');
+      if (view === 'control' && leafletMap) setTimeout(() => leafletMap.invalidateSize(), 200);
+    }
+
+    function initLeafletMap() {
+      leafletMap = L.map('fleet-map', { center: [37.7749, -122.4194], zoom: 13, zoomControl: true, attributionControl: false });
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(leafletMap);
+      fleetVehicles.forEach(v => {
+        const marker = L.circleMarker([v.lat, v.lng], { radius: 8, fillColor: '#00FF88', color: '#FFFFFF', weight: 2, opacity: 1, fillOpacity: 0.9 }).addTo(leafletMap);
+        marker.bindPopup(`<b>${v.id}</b> - ${v.name}<br>Type: ${v.type}<br>Speed: ${v.sensors.speed.toFixed(0)} km/h`);
+        marker.on('click', () => { currentVehicleId = v.id; document.getElementById('vehicle-picker').value = v.id; renderVehicleUI(); });
+        mapMarkers[v.id] = marker;
+      });
+    }
+
+    function onVehicleChange(id) { currentVehicleId = id; renderVehicleUI(); }
+    function onTypeChange(type) {
+      const v = getCurrentVehicle(); v.type = type; v.sensors.helmetImpactG = type === 'Motorcycle' ? 0.1 : undefined;
+      v.sensors.batteryVoltage = type === 'EV' ? 780.0 : 13.8;
+      v.fusion = FusionEngine.calculate(v.sensors, v.driverState, v.type);
+      renderVehicleUI(); initVehiclePicker();
+    }
+
+    function renderVehicleUI() {
+      const v = getCurrentVehicle();
+      document.getElementById('vehicle-type-select').value = v.type;
+      const pill = document.getElementById('unit-status-pill');
+      if (v.status === 'CRITICAL') pill.innerHTML = `<span class="badge badge-critical px-3 py-2 font-mono-hud">CRITICAL - EMERGENCY DISPATCHED</span>`;
+      else if (v.status === 'WARNING' || v.isVerifying) pill.innerHTML = `<span class="badge badge-warning px-3 py-2 font-mono-hud">ACCIDENT VERIFICATION (${v.verificationCountdown}s)</span>`;
+      else pill.innerHTML = `<span class="badge badge-normal px-3 py-2 font-mono-hud">ALL SENSORS NORMAL</span>`;
+
+      document.getElementById('acc-x').textContent = (v.sensors.accelX >= 0 ? '+' : '') + v.sensors.accelX.toFixed(2) + 'G';
+      document.getElementById('acc-y').textContent = (v.sensors.accelY >= 0 ? '+' : '') + v.sensors.accelY.toFixed(2) + 'G';
+      document.getElementById('acc-z').textContent = (v.sensors.accelZ >= 0 ? '+' : '') + v.sensors.accelZ.toFixed(2) + 'G';
+      const accMag = Math.sqrt(v.sensors.accelX**2 + v.sensors.accelY**2 + v.sensors.accelZ**2).toFixed(2);
+      document.getElementById('acc-mag').textContent = accMag + ' G';
+
+      document.getElementById('gyro-x').textContent = v.sensors.gyroX.toFixed(1) + '°';
+      document.getElementById('gyro-y').textContent = v.sensors.gyroY.toFixed(1) + '°';
+      document.getElementById('gyro-z').textContent = v.sensors.gyroZ.toFixed(1) + '°';
+      const gyroMag = Math.sqrt(v.sensors.gyroX**2 + v.sensors.gyroY**2 + v.sensors.gyroZ**2).toFixed(1);
+      document.getElementById('gyro-mag').textContent = gyroMag + ' °/s';
+
+      document.getElementById('tilt-deg').textContent = v.sensors.inclination.toFixed(1) + '°';
+      document.getElementById('tilt-bar').style.width = Math.min(100, (v.sensors.inclination / 60) * 100) + '%';
+      document.getElementById('speed-val').textContent = v.sensors.speed.toFixed(1) + ' km/h';
+      document.getElementById('speed-drop').textContent = (v.sensors.speedDrop > 0 ? '-' : '') + v.sensors.speedDrop.toFixed(1) + ' km/h';
+
+      const abBadge = document.getElementById('airbag-badge');
+      abBadge.textContent = v.sensors.airbagDeployed ? 'DEPLOYED' : 'ARMED / OK';
+      abBadge.className = 'badge font-mono-hud ' + (v.sensors.airbagDeployed ? 'badge-critical' : 'badge-normal');
+
+      document.getElementById('battery-val').textContent = v.sensors.batteryVoltage.toFixed(1) + ' V';
+      document.getElementById('smoke-val').textContent = `${v.sensors.cabinTemp.toFixed(1)}°C • ${v.sensors.smokeDetected ? 'SMOKE DETECTED' : 'CLEAR'}`;
+      document.getElementById('helmet-g-val').textContent = (v.sensors.helmetImpactG || 0.1).toFixed(1) + ' G';
+
+      const isMoto = v.type === 'Motorcycle';
+      document.getElementById('dms-normal-view').classList.toggle('d-none', isMoto);
+      document.getElementById('dms-moto-view').classList.toggle('d-none', !isMoto);
+
+      if (!isMoto) {
+        const stateEl = document.getElementById('driver-state-text');
+        stateEl.textContent = v.driverState;
+        stateEl.className = 'font-hud fw-bold mb-0 ' + (v.driverState === 'UNCONSCIOUS' ? 'text-danger' : v.driverState === 'DROWSY' ? 'text-warning' : 'text-success');
+        document.getElementById('ear-val').textContent = v.ear.toFixed(2);
+        document.getElementById('ear-bar').style.width = (v.ear / 0.4) * 100 + '%';
+        document.getElementById('perclos-val').textContent = v.perclos + '%';
+        document.getElementById('perclos-bar').style.width = v.perclos + '%';
+      }
+
+      const f = v.fusion;
+      const scoreNum = document.getElementById('fusion-score-num');
+      scoreNum.textContent = f.total;
+      scoreNum.className = 'font-mono-hud fw-extrabold display-4 mb-0 ' + (f.total >= 80 ? 'text-danger' : f.total >= 40 ? 'text-warning' : 'text-success');
+      document.getElementById('fusion-score-bar').style.width = f.total + '%';
+      document.getElementById('fusion-score-bar').className = 'progress-bar ' + (f.total >= 80 ? 'bg-danger' : f.total >= 40 ? 'bg-warning' : 'bg-success');
+      document.getElementById('fusion-level-badge').textContent = f.level + ` (${f.total}/100)`;
+      document.getElementById('fusion-level-badge').className = 'badge font-mono-hud ' + (f.level === 'CRITICAL' ? 'badge-critical' : f.level === 'MEDIUM' || f.level === 'HIGH' ? 'badge-warning' : 'badge-normal');
+
+      document.getElementById('w-acc').textContent = `+${Math.round(f.accelScore * 0.25)}%`;
+      document.getElementById('w-gyro').textContent = `+${Math.round(f.gyroScore * 0.20)}%`;
+      document.getElementById('w-tilt').textContent = `+${Math.round(f.inclinationScore * 0.15)}%`;
+      document.getElementById('w-speed').textContent = `+${Math.round(f.speedDropScore * 0.10)}%`;
+      document.getElementById('w-airbag').textContent = `+${Math.round(f.airbagScore * 0.15)}%`;
+      document.getElementById('w-driver').textContent = `+${Math.round(f.driverScore * 0.10)}%`;
+      document.getElementById('w-fire').textContent = `+${Math.round(f.fireScore * 0.05)}%`;
+
+      const logContainer = document.getElementById('unit-event-log-list');
+      logContainer.innerHTML = '';
+      v.logs.slice().reverse().forEach(log => {
+        const div = document.createElement('div'); div.className = 'p-1 border-bottom border-dark text-light'; div.textContent = log;
+        logContainer.appendChild(div);
+      });
+    }
+
+    function renderFleetList() {
+      const list = document.getElementById('fleet-vehicle-list');
+      list.innerHTML = '';
+      fleetVehicles.forEach(v => {
+        const color = v.status === 'CRITICAL' ? 'var(--red-accent)' : (v.status === 'WARNING' || v.isVerifying) ? 'var(--amber-accent)' : 'var(--green-accent)';
+        const card = document.createElement('div');
+        card.className = 'p-2 mb-2 rounded border border-secondary bg-dark text-white cursor-pointer';
+        card.style.borderColor = color + ' !important';
+        card.innerHTML = `<div class="d-flex justify-content-between align-items-center"><strong>${v.id} &bull; ${v.name}</strong><span class="badge" style="background: ${color}22; color: ${color}; border: 1px solid ${color};">${v.status}</span></div><div class="text-muted small font-mono-hud mt-1">Type: ${v.type} | Speed: ${v.sensors.speed.toFixed(0)} km/h | Score: ${v.fusion.total}%</div>`;
+        card.onclick = () => { currentVehicleId = v.id; document.getElementById('vehicle-picker').value = v.id; renderVehicleUI(); if (leafletMap) leafletMap.flyTo([v.lat, v.lng], 14); };
+        list.appendChild(card);
+      });
+    }
+
+    function simulateCrash() {
+      const v = getCurrentVehicle();
+      v.sensors.accelX = 5.6; v.sensors.accelY = -7.8; v.sensors.accelZ = 3.2; v.sensors.gyroZ = 135.0; v.sensors.inclination = 58.0;
+      v.sensors.speedDrop = v.sensors.speed; v.sensors.speed = 0; v.sensors.airbagDeployed = true; v.sensors.smokeDetected = true;
+      if (v.type === 'Motorcycle') v.sensors.helmetImpactG = 14.8;
+      v.driverState = 'UNCONSCIOUS'; v.ear = 0.05; v.perclos = 100;
+      v.fusion = FusionEngine.calculate(v.sensors, v.driverState, v.type);
+      v.status = 'WARNING'; v.isVerifying = true; v.verificationCountdown = 20;
+      v.logs.push(`[${new Date().toLocaleTimeString()}] CRASH SIMULATED: Sensor fusion confidence triggered (${v.fusion.total}%). Verification overlay active.`);
+      showVerificationOverlay(v); renderVehicleUI();
+    }
+
+    function resetVehicle() {
+      const v = getCurrentVehicle();
+      v.sensors = new SensorData(v.type); v.driverState = 'ALERT'; v.ear = 0.32; v.perclos = 8;
+      v.status = 'NORMAL'; v.isVerifying = false; v.emergencyDispatched = false; v.verificationCountdown = 20;
+      v.fusion = FusionEngine.calculate(v.sensors, v.driverState, v.type);
+      v.logs.push(`[${new Date().toLocaleTimeString()}] System reset to nominal parameters.`);
+      closeVerificationOverlay(); renderVehicleUI(); showToast('System Reset', `${v.id} telemetry restored to normal.`);
+    }
+
+    function showVerificationOverlay(v) {
+      const overlay = document.getElementById('verification-overlay');
+      const card = document.getElementById('verification-card');
+      overlay.style.display = 'flex'; card.classList.remove('critical-mode');
+      document.getElementById('overlay-title').innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ACCIDENT SUSPECTED — ARE YOU SAFE?';
+      document.getElementById('overlay-desc').textContent = `High-impact crash signature detected on ${v.id}. Verification countdown active.`;
+      document.getElementById('overlay-actions').classList.remove('d-none');
+      document.getElementById('overlay-dispatched-msg').classList.add('d-none');
+    }
+
+    function closeVerificationOverlay() { document.getElementById('verification-overlay').style.display = 'none'; }
+    function driverRespondedSafe() {
+      const v = getCurrentVehicle();
+      v.logs.push(`[${new Date().toLocaleTimeString()}] False alarm – driver responded "I AM SAFE".`);
+      resetVehicle(); showToast('Driver Confirmed Safe', 'False alarm logged. Emergency dispatch suppressed.');
+    }
+    function forceDispatch() { const v = getCurrentVehicle(); v.verificationCountdown = 0; dispatchEmergency(v); }
+
+    function dispatchEmergency(v) {
+      v.status = 'CRITICAL'; v.isVerifying = false; v.emergencyDispatched = true;
+      v.logs.push(`[${new Date().toLocaleTimeString()}] EMERGENCY CONFIRMED: Auto-dispatch packet transmitted.`);
+      const card = document.getElementById('verification-card');
+      card.classList.add('critical-mode');
+      document.getElementById('overlay-title').innerHTML = '<i class="fa-solid fa-triangle-exclamation text-danger"></i> EMERGENCY CONFIRMED';
+      document.getElementById('overlay-desc').textContent = 'Zero driver response detected. SFFD EMS, Trauma Hospitals & Contacts notified.';
+      document.getElementById('overlay-actions').classList.add('d-none');
+      document.getElementById('overlay-dispatched-msg').classList.remove('d-none');
+
+      contacts.forEach(c => showToast('Emergency SMS Sent', `Dispatched to ${c.name} (${c.phone}) - Crash at ${v.lat.toFixed(4)}°N, ${v.lng.toFixed(4)}°W`));
+      const alertsFeed = document.getElementById('fleet-alerts-log');
+      const entry = document.createElement('div');
+      entry.className = 'p-2 mb-2 bg-danger bg-opacity-25 border border-danger rounded text-white small';
+      entry.innerHTML = `<strong>[${new Date().toLocaleTimeString()}] ${v.id} (${v.type})</strong>: Rollover/Collision detected, driver unresponsive. EMS Dispatched.`;
+      alertsFeed.prepend(entry);
+      renderVehicleUI(); renderFleetList();
+    }
+
+    function clearEventLogs() { const v = getCurrentVehicle(); v.logs = []; renderVehicleUI(); }
+
+    function startSimulationLoop() {
+      setInterval(() => {
+        const now = new Date();
+        document.getElementById('utc-clock').textContent = now.toTimeString().split(' ')[0] + ' UTC';
+        fleetVehicles.forEach(v => {
+          if (v.isVerifying) {
+            v.verificationCountdown--;
+            if (v.id === currentVehicleId) document.getElementById('overlay-countdown').textContent = v.verificationCountdown;
+            if (v.verificationCountdown <= 0) dispatchEmergency(v);
+          }
+          if (v.status === 'NORMAL') {
+            v.lat += (Math.random() - 0.5) * 0.0006;
+            v.lng += (Math.random() - 0.5) * 0.0006;
+            v.sensors.speed = Math.max(10, Math.min(120, v.sensors.speed + (Math.random() - 0.5) * 2));
+            if (Math.random() < 0.02) {
+              v.sensors.accelX = (Math.random() > 0.5 ? 1 : -1) * 6.2; v.sensors.accelY = -7.5; v.sensors.inclination = 55;
+              v.sensors.airbagDeployed = true; v.driverState = 'UNCONSCIOUS'; v.status = 'WARNING'; v.isVerifying = true; v.verificationCountdown = 20;
+              v.fusion = FusionEngine.calculate(v.sensors, v.driverState, v.type);
+              v.logs.push(`[${new Date().toLocaleTimeString()}] Sensor fusion triggered: Crash probability ${v.fusion.total}%.`);
+              showToast('Accident Suspected', `${v.id} collision detected. Verification active.`);
+              if (v.id === currentVehicleId) showVerificationOverlay(v);
+            } else {
+              v.fusion = FusionEngine.calculate(v.sensors, v.driverState, v.type);
+            }
+          }
+          const marker = mapMarkers[v.id];
+          if (marker) {
+            marker.setLatLng([v.lat, v.lng]);
+            const color = v.status === 'CRITICAL' ? '#FF0033' : (v.status === 'WARNING' || v.isVerifying) ? '#FFB300' : '#00FF88';
+            marker.setStyle({ fillColor: color });
+          }
+        });
+        renderVehicleUI(); renderFleetList();
+      }, 1000);
+    }
+
+    function showToast(title, msg) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'toast-msg';
+      toast.innerHTML = `<strong>${title}</strong><div class="text-secondary mt-1">${msg}</div>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 4000);
+    }
+  </script>
+</body>
+</html>
